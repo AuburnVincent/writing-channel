@@ -251,7 +251,7 @@
               <button class="pill" data-mode="rewrite" type="button">🧹 原稿去 AI 味改写</button>
               <button class="pill" data-mode="url" type="button">🔗 参考资料/链接</button>
             </div>
-            <span class="slug" id="selected-genre-hint">当前未锁定文体（将由 AI 根据主题/材料/链接自动适配）</span>
+            <span class="slug" id="selected-genre-hint">「直接开始写作」将由 AI 根据主题/材料/链接自动适配文体；如需指定文体，请点击下方卡片「✍️ 使用此文体」</span>
             <button id="btn-reset-genre" class="btn hidden" type="button" style="padding:3px 8px; font-size:11px;">恢复自动适配</button>
           </div>
           <textarea id="topic-input" placeholder="输入主题、真实经历、具体事实/数字，或粘贴需要去 AI 味改写的原稿..."></textarea>
@@ -431,7 +431,7 @@
     }
 
     function buildWritingPrompt(styleObj) {
-      const s = styleObj || (state.activeGenre === "auto" ? null : state.styles.find((x) => x.id === state.activeGenre));
+      const s = styleObj || null;
       const topic = document.getElementById("topic-input").value.trim() || "（请先补充主题或原稿）";
       const modeLabel = state.mode === "rewrite" ? "原稿去 AI 味精修" : state.mode === "url" ? "基于参考资料创作" : "主题/材料创作";
       const lenLabel = state.length === "600" ? "600字左右短答" : `${state.length}字左右`;
@@ -451,6 +451,25 @@
       ].join("\n");
     }
 
+    async function launchWriting(styleObj) {
+      const prompt = buildWritingPrompt(styleObj);
+      const rawTopic = document.getElementById("topic-input").value.trim();
+      const title = rawTopic
+        ? `✍️ ${rawTopic.slice(0, 24)}`
+        : (styleObj ? `✍️ ${styleObj.titleZh}` : "✍️ 活人感写作创作");
+      if (state.canSendMessage) {
+        sendRpc("ui/message", { role: "user", content: [{ type: "text", text: prompt }] });
+        showToast(styleObj ? `已按「${styleObj.titleZh}」发送写作指令！` : "已发送自动适配写作指令到当前对话！");
+        return;
+      }
+      const res = await sendRpc("tools/call", { name: "start_writing_task", arguments: { prompt, title } });
+      if (res?.structuredContent?.ok) {
+        showToast(styleObj ? `已按「${styleObj.titleZh}」启动新写作对话！` : "已启动自动适配写作对话！");
+        return;
+      }
+      copyText(prompt, "已复制写作指令，请粘贴到对话中执行！");
+    }
+
     function renderStyles() {
       const grid = document.getElementById("styles-grid");
       const q = state.query.trim().toLowerCase();
@@ -464,10 +483,8 @@
       grid.innerHTML = "";
       for (const s of filtered) {
         const isFav = state.favorites.includes(s.id);
-        const isSelected = state.activeGenre === s.id;
         const card = document.createElement("div");
         card.className = "card";
-        if (isSelected) card.style.borderColor = "var(--accent)";
         card.innerHTML = `
           <div class="card-top">
             <div>
@@ -492,20 +509,7 @@
           await sendRpc("tools/call", { name: "save_studio_state", arguments: { favorites: state.favorites } });
           renderStyles();
         };
-        card.querySelector(".btn-use").onclick = () => {
-          if (state.activeGenre === s.id) {
-            state.activeGenre = "auto";
-            document.getElementById("selected-genre-hint").textContent = "当前未锁定文体（将由 AI 根据主题/材料/链接自动适配）";
-            document.getElementById("btn-reset-genre").classList.add("hidden");
-            showToast("已恢复自动适配文体");
-          } else {
-            state.activeGenre = s.id;
-            document.getElementById("selected-genre-hint").textContent = `当前文体：${s.titleZh}`;
-            document.getElementById("btn-reset-genre").classList.remove("hidden");
-            showToast(`已切换文体：${s.titleZh}`);
-          }
-          renderStyles();
-        };
+        card.querySelector(".btn-use").onclick = () => launchWriting(s);
         card.querySelector(".btn-ref").onclick = async () => {
           const drawer = document.getElementById("ref-drawer");
           const contentEl = document.getElementById("drawer-content");
@@ -774,21 +778,8 @@
       showToast("已恢复自动适配文体");
     };
     document.getElementById("search-input").oninput = (e) => { state.query = e.target.value; renderStyles(); };
-    document.getElementById("btn-auto-copy").onclick = () => copyText(buildWritingPrompt(), "已复制活人感写作指令！");
-    document.getElementById("btn-auto-send").onclick = async () => {
-      const prompt = buildWritingPrompt();
-      if (state.canSendMessage) {
-        sendRpc("ui/message", { role: "user", content: [{ type: "text", text: prompt }] });
-        showToast("已发送写作指令到当前对话！");
-        return;
-      }
-      const res = await sendRpc("tools/call", { name: "start_writing_task", arguments: { prompt, title: "✍️ 活人感写作创作" } });
-      if (res?.structuredContent?.ok) {
-        showToast("已启动新写作对话！");
-        return;
-      }
-      copyText(prompt, "已复制写作指令，请粘贴到对话中执行！");
-    };
+    document.getElementById("btn-auto-copy").onclick = () => copyText(buildWritingPrompt(null), "已复制自动适配写作指令！");
+    document.getElementById("btn-auto-send").onclick = () => launchWriting(null);
     document.getElementById("btn-refresh-projects").onclick = loadProjects;
     document.getElementById("btn-darwin-evolve").onclick = async () => {
       const prompt = buildDarwinPrompt(state.projects);
@@ -847,7 +838,6 @@
         }
         if (savedRes?.structuredContent) {
           if (Array.isArray(savedRes.structuredContent.favorites)) state.favorites = savedRes.structuredContent.favorites;
-          if (savedRes.structuredContent.genre) state.activeGenre = savedRes.structuredContent.genre;
         }
         if (projRes?.structuredContent?.projects) {
           state.projects = projRes.structuredContent.projects;
