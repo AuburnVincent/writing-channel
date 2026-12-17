@@ -36,6 +36,9 @@ function Invoke-SyncOnce {
   $branch = (git -C $PluginRoot rev-parse --abbrev-ref HEAD).Trim()
   Write-Host ">> 正在推送到 GitHub ($remoteUrl [$branch])..." -ForegroundColor Cyan
   git -C $PluginRoot push -u origin $branch
+  if ($LASTEXITCODE -ne 0) {
+    throw "GitHub 推送失败 (exit code $LASTEXITCODE)。请确认远程仓库已创建且有推送权限: $remoteUrl"
+  }
   Write-Host ">> 同步完成！" -ForegroundColor Green
 }
 
