@@ -443,7 +443,7 @@
         `- 任务模式：${modeLabel}`,
         genreLine,
         `- 目标篇幅：${lenLabel}`,
-        `- 交付形式：只输出一个可直接发布的 Markdown 终稿 \`${state.projectsRoot}\\未发布\\<项目slug>\\article.md\`（内含：主标题与备选标题、封面图生成与嵌入、关键段落配图生成与嵌入、排版优化后的完整正文，不额外输出多余文档）。`,
+        `- 交付形式：先输出完整可直接发布的 Markdown 终稿 \`${state.projectsRoot}\\未发布\\<项目slug>\\article.md\`（内含主/备选标题、封面图生成与嵌入、关键段落配图生成与嵌入），通过 \`check_prose.py\` 质检后，再自动调用 \`gzh-design\`（\`C:\\Users\\huang\\.agents\\skills\\gzh-design\\SKILL.md\`）全自动模式匹配最合适的公众号主题，生成并校验排版 HTML 与一键复制 \`_预览.html\`。`,
         `- 写作与质检要求：先在内部检查历史 7 天数据（\`list_writing_projects\`）与 5 件具体材料边界；可结合已安装的生图/封面/排版技能生成配图并完成排版；成稿后必须运行 \`check_prose.py\` 质检通过后再交付。`,
         "",
         "输入内容：",
@@ -579,7 +579,7 @@
         </div>
         <div class="badge-row">
           <span class="status-badge ${p.hasArticle ? "ok" : ""}">文稿 ${p.hasArticle ? `✓ (${p.hanChars}字)` : "✗"}</span>
-          <span class="status-badge ${p.hasPublishInfo ? "ok" : ""}">发布文案 ${p.hasPublishInfo ? "✓" : "无"}</span>
+          <span class="status-badge ${p.hasGzhHtml ? "ok" : ""}">公众号排版 ${p.hasGzhHtml ? "✓" : "未排版"}</span>
           <span class="status-badge ${p.hasMetrics7d ? "ok" : ""}">7天数据 ${p.hasMetrics7d ? "✓" : "未录入"}</span>
         </div>
         ${p.hasMetrics7d ? `<div class="metrics-summary">📊 <b>7天数据：</b><span>${formatMetricsSummary(m)}</span>${m.notes ? `<span style="color:var(--text-secondary);">｜复盘：${m.notes}</span>` : ""}</div>` : ""}

@@ -192,6 +192,14 @@ function scanWritingFolder(parentDir, status, locationLabel, skipReserved = fals
       } catch {}
     }
 
+    const hasGzhHtml = (() => {
+      try {
+        return fs.readdirSync(dir).some((f) => f.includes("_排版_") && f.endsWith(".html"));
+      } catch {
+        return false;
+      }
+    })();
+
     const stat = fs.statSync(articlePath || dir);
     projects.push({
       name: ent.name,
@@ -201,6 +209,7 @@ function scanWritingFolder(parentDir, status, locationLabel, skipReserved = fals
       articlePath,
       hanChars,
       hasArticle: Boolean(articlePath),
+      hasGzhHtml,
       hasPublishInfo: fs.existsSync(publishInfoPath),
       hasMetrics7d: Boolean(metrics7d),
       metrics7d,
