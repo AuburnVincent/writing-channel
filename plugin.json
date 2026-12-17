@@ -1,0 +1,12 @@
+{
+  "name": "writing-channel",
+  "displayName": "写作频道 (Writing Channel)",
+  "description": "活人感中文写作与改稿频道，基于 human-writing 技能打造：支持非虚构长文材料核查、去AI味精修、check_prose.py 硬禁令质检、未发布/已发布项目管理及 7 天数据驱动的 Darwin 进化。",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "用活人感写作风格写一篇 2500 字公众号深度长文，先核查 5 件具体材料再动笔：",
+    "把下面这篇稿子用 human-writing 规则彻底去 AI 味（删掉翻案腔、破折号、排比与黑话），并用 check_prose.py 质检：",
+    "基于这个亲历故事写一篇知乎高赞回答，保留口语细节与真实判断："
+  ]
+}

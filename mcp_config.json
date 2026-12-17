@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "studio": {
+      "command": "node",
+      "args": ["C:/Users/huang/.gemini/config/plugins/writing-channel/mcp/server.mjs"],
+      "env": {
+        "WRITING_STUDIO_HTML": "C:/Users/huang/.gemini/config/plugins/writing-channel/studio/studio-app.html",
+        "WRITING_PROJECTS_ROOT": "E:/VibeCoding/Antigravity/writing-projects"
+      }
+    }
+  }
+}

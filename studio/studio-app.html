@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>写作频道 Studio · 活人感写作</title>
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-primary: #e2e8f0;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --success: #059669;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 10px;
+      --font-sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      height: 100vh;
+      width: 100vw;
+    }
+    @media (max-width: 720px) {
+      .app-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .sidebar { flex-direction: row !important; overflow-x: auto; border-right: none !important; border-bottom: 1px solid var(--border-primary); padding: 8px !important; }
+      .nav-list { flex-direction: row !important; }
+      .sidebar-footer, .brand-sub { display: none !important; }
+    }
+    .sidebar {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-primary);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand-box { padding: 4px 6px; }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text-secondary);
+      font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: all 0.14s ease; white-space: nowrap;
+    }
+    .nav-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--text-primary); border-color: rgba(14, 165, 233, 0.35); }
+    .nav-count { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: var(--bg-primary); color: var(--text-secondary); border: 1px solid var(--border-primary); }
+    .sidebar-footer { padding: 10px; border-radius: 8px; background: var(--bg-primary); border: 1px solid var(--border-primary); font-size: 11px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 5px; }
+    .stat-chip { display: flex; justify-content: space-between; font-weight: 600; }
+
+    .main { overflow-y: auto; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .page-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .controls-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .seg-group { display: inline-flex; background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 8px; padding: 2px; }
+    .seg-group button {
+      background: transparent; color: var(--text-secondary); border: none;
+      padding: 5px 10px; font-size: 11.5px; font-weight: 600; border-radius: 6px; cursor: pointer;
+    }
+    .seg-group button.active { background: var(--accent); color: #fff; }
+
+    .panel { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--radius); padding: 13px 14px; }
+    .mode-tabs { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border-primary);
+      background: var(--bg-primary); color: var(--text-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent-soft); color: var(--text-primary); border-color: var(--accent); }
+    textarea, input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%; background: var(--bg-primary); color: var(--text-primary);
+      border: 1px solid var(--border-primary); border-radius: 8px; padding: 8px 11px;
+      font-family: inherit; font-size: 12.5px; outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 70px; }
+    .composer-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .search-bar { display: flex; gap: 8px; flex: 1; min-width: 200px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--radius);
+      padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 800; line-height: 1.3; }
+    .card-sub { font-size: 11px; color: var(--text-secondary); }
+    .card-desc { font-size: 12px; color: var(--text-secondary); flex: 1; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: var(--bg-primary); border: 1px solid var(--border-primary); color: var(--text-secondary); }
+    .slug { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-secondary); }
+    .fav-btn {
+      background: var(--bg-primary); border: 1px solid var(--border-primary); color: var(--text-secondary);
+      border-radius: 999px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 12px; flex-shrink: 0;
+    }
+    .fav-btn.active { color: #d97706; border-color: rgba(217, 119, 6, 0.45); background: rgba(217, 119, 6, 0.08); }
+
+    .btn {
+      padding: 7px 11px; border-radius: 7px; border: 1px solid var(--border-primary);
+      background: var(--bg-tertiary); color: var(--text-primary);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+
+    .project-list { display: flex; flex-direction: column; gap: 12px; }
+    .project-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .project-section { display: flex; flex-direction: column; gap: 10px; }
+    .project-section-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      padding: 8px 12px; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-primary);
+    }
+    .project-section-title { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .project-card {
+      background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--radius);
+      padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .project-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+    .project-name { font-size: 14px; font-weight: 800; }
+    .project-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text-secondary); word-break: break-all; }
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .status-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border-primary); background: var(--bg-primary); color: var(--text-secondary);
+    }
+    .status-badge.ok { color: var(--success); border-color: rgba(5, 150, 105, 0.3); background: rgba(5, 150, 105, 0.08); }
+    .status-badge.pub { color: #0284c7; border-color: rgba(2, 132, 199, 0.32); background: rgba(2, 132, 199, 0.09); }
+    .status-badge.unpub { color: #d97706; border-color: rgba(217, 119, 6, 0.32); background: rgba(217, 119, 6, 0.09); }
+
+    .metrics-summary {
+      background: rgba(2, 132, 199, 0.06); border: 1px solid rgba(2, 132, 199, 0.22);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .metrics-box {
+      background: var(--bg-primary); border: 1px solid var(--border-primary); border-radius: 8px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .metrics-field { display: flex; flex-direction: column; gap: 4px; }
+    .metrics-field label { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
+    .qa-box {
+      background: var(--bg-primary); border: 1px solid var(--border-primary); border-radius: 8px;
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      white-space: pre-wrap; max-height: 240px; overflow: auto;
+    }
+
+    .code-box {
+      background: var(--bg-primary); border: 1px solid var(--border-primary); border-radius: 8px;
+      padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .rule-card h3 { font-size: 13.5px; font-weight: 800; margin-bottom: 6px; }
+    .rule-card ul { padding-left: 16px; color: var(--text-secondary); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 60;
+      display: none; justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(500px, 95vw); height: 100%; background: var(--bg-secondary);
+      border-left: 1px solid var(--border-primary); padding: 18px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12);
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: var(--bg-secondary);
+      border: 1px solid var(--accent); color: var(--text-primary); padding: 9px 14px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; display: none; z-index: 90;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-title">✍️ 写作频道 Studio</div>
+        <div class="brand-sub">Human-Writing · 活人感中文写作</div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="create" type="button">
+          <span>✨ 创作与文体库</span>
+          <span class="nav-count" id="nav-style-count">8</span>
+        </button>
+        <button class="nav-btn" data-tab="projects" type="button">
+          <span>📁 我的写作项目</span>
+          <span class="nav-count" id="nav-proj-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="cli" type="button">
+          <span>🛠️ 质检命令生成</span>
+        </button>
+        <button class="nav-btn" data-tab="rules" type="button">
+          <span>📖 活人感规范速查</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="stat-chip"><span>核心技能</span><span>human-writing</span></div>
+        <div class="stat-chip"><span>已收藏文体</span><span id="fav-stat">0</span></div>
+        <div class="stat-chip"><span>质检脚本</span><span>check_prose.py</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- TAB 1: Create & Genres -->
+      <section id="tab-create">
+        <div class="topbar">
+          <div>
+            <h1 class="page-title">活人感写作工作台与文体库</h1>
+            <p class="page-desc">基于 human-writing 技能：先过五件材料关与说话位置，再生成去 AI 味的中文稿件，并支持一键质检。</p>
+          </div>
+          <div class="controls-inline">
+            <div class="seg-group" title="目标字数">
+              <button id="len-600" type="button">600字短答</button>
+              <button id="len-1500" type="button">1500字</button>
+              <button id="len-2500" class="active" type="button">2500字长文</button>
+              <button id="len-4000" type="button">4000字深稿</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 12px;">
+          <div class="mode-tabs">
+            <div class="pill-row">
+              <button class="pill active" data-mode="topic" type="button">💡 主题/材料创作</button>
+              <button class="pill" data-mode="rewrite" type="button">🧹 原稿去 AI 味改写</button>
+              <button class="pill" data-mode="url" type="button">🔗 参考资料/链接</button>
+            </div>
+            <span class="slug" id="selected-genre-hint">当前文体：知乎 / 论坛深度长答</span>
+          </div>
+          <textarea id="topic-input" placeholder="输入主题、真实经历、具体事实/数字，或粘贴需要去 AI 味改写的原稿..."></textarea>
+          <div class="composer-actions">
+            <div class="search-bar">
+              <input id="search-input" type="text" placeholder="筛选文体（如 知乎 / 公众号 / 小说 / 评测 / 口播 / 去AI味）" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-auto-send" class="btn btn-primary" type="button">🚀 直接开始写作</button>
+              <button id="btn-auto-copy" class="btn" type="button">📋 复制写作指令</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" id="styles-grid" style="margin-top: 12px;"></div>
+      </section>
+
+      <!-- TAB 2: Projects & QA -->
+      <section id="tab-projects" class="hidden">
+        <div class="topbar">
+          <div>
+            <h1 class="page-title">我的写作项目与活人感质检</h1>
+            <p class="page-desc">按「未发布」与「已发布」两个文件夹自动分类管理文章项目，支持一键运行 check_prose.py 质检与 7 天数据复盘。</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-darwin-evolve" class="btn btn-primary" type="button">🧬 达尔文进化 (冲刺100万+爆款)</button>
+            <button id="btn-refresh-projects" class="btn" type="button">🔄 刷新项目列表</button>
+          </div>
+        </div>
+        <div class="project-toolbar">
+          <div class="seg-group" id="project-filter-group" title="按发布状态文件夹筛选">
+            <button class="active" data-proj-filter="all" type="button">全部 (<span id="proj-cnt-all">0</span>)</button>
+            <button data-proj-filter="unpublished" type="button">📝 未发布 (<span id="proj-cnt-unpub">0</span>)</button>
+            <button data-proj-filter="published" type="button">📤 已发布 (<span id="proj-cnt-pub">0</span>)</button>
+          </div>
+          <span class="slug">文件夹：未发布\ · 已发布\</span>
+        </div>
+        <div id="projects-container" class="project-list" style="margin-top: 12px;"></div>
+      </section>
+
+      <!-- TAB 3: CLI Generator -->
+      <section id="tab-cli" class="hidden">
+        <div class="topbar">
+          <div>
+            <h1 class="page-title">活人感质检命令行生成器</h1>
+            <p class="page-desc">填写稿件路径，一键复制 check_prose.py 质检命令，检测翻案腔、破折号、排比、黑话与路标词。</p>
+          </div>
+        </div>
+        <div class="panel" style="margin-top: 12px; display:flex; flex-direction:column; gap:10px;">
+          <label class="slug">稿件文件路径 (.md / .txt)</label>
+          <input id="cli-target" type="text" value="E:\VibeCoding\Antigravity\writing-projects\未发布\my-article\article.md" />
+          <div class="code-box" id="cmd-check"></div>
+          <div>
+            <button id="btn-copy-cli" class="btn btn-primary" type="button">📋 复制质检命令</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Rules -->
+      <section id="tab-rules" class="hidden">
+        <div class="topbar">
+          <div>
+            <h1 class="page-title">活人感写作（human-writing）核心规范速查</h1>
+            <p class="page-desc">成稿要像一个见过事、查过材料、愿意把来龙去脉讲清楚的人在说话。</p>
+          </div>
+        </div>
+        <div class="rule-grid" style="margin-top: 12px;">
+          <div class="panel rule-card">
+            <h3>1. 第一关：材料与现实边界</h3>
+            <ul>
+              <li>非虚构长文计划 ≥1200 字前，必须先列出 ≥5 件具体可核验材料。</li>
+              <li>材料不够时：先检索补充、或向用户追问最多 3 个具体问题、或缩短篇幅至 600 字以内。</li>
+              <li>禁止用“比如有个人”、假时间、假天气、同义重复来凑字数。</li>
+            </ul>
+          </div>
+          <div class="panel rule-card">
+            <h3>2. 十大硬禁令（命中即退回修改）</h3>
+            <ul>
+              <li>禁翻案腔：“不是……而是……”“看似……实则……”“你以为……其实……”。</li>
+              <li>禁三项及以上同构排比；禁抽象名词配抒情动词。</li>
+              <li>禁破折号 `—`/`——`/`–`；冒号只允许用于引出人物直接原话。</li>
+              <li>禁“说白了/说穿了/先说结论/总而言之/综上所述/众所周知”。</li>
+            </ul>
+          </div>
+          <div class="panel rule-card">
+            <h3>3. 说话位置与行文节奏</h3>
+            <ul>
+              <li>动笔前先确定：谁在说、为什么现在说、手里有哪些具体材料、判断到哪里为止。</li>
+              <li>新段落必须增加新事实、新动作或新后果，不靠路标词推进。</li>
+              <li>写到事情讲完就停，不在末段强行升华或摘要全文。</li>
+            </ul>
+          </div>
+          <div class="panel rule-card">
+            <h3>4. 7天数据与 Darwin 持续进化</h3>
+            <ul>
+              <li>发布后在「我的写作项目」录入 7 天阅读、完播/读完率、转发与复盘笔记。</li>
+              <li>新创作前先参考高表现历史文章；定期用 <b>darwin-skill</b> 迭代优化写作规律，冲刺 10万+/100万+ 爆款。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="ref-drawer">
+    <div class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="drawer-title" style="font-size:15px; font-weight:800;">文体参考细则</h2>
+        <button id="drawer-close" class="btn" type="button">关闭</button>
+      </div>
+      <div class="qa-box" id="drawer-content" style="max-height:none; flex:1;">正在加载...</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      tab: "create",
+      mode: "topic",
+      length: "2500",
+      query: "",
+      favorites: [],
+      styles: [],
+      projects: [],
+      projectFilter: "all",
+      activeGenre: "forum-prose",
+      pluginRoot: "C:\\Users\\huang\\.gemini\\config\\plugins\\writing-channel",
+      projectsRoot: "E:\\VibeCoding\\Antigravity\\writing-projects",
+      publishedDir: "",
+      unpublishedDir: "",
+      canSendMessage: false,
+      rpcId: 1,
+      pending: new Map(),
+    };
+
+    const MODE_PLACEHOLDERS = {
+      topic: "输入主题、真实经历、具体事实/数字，或你想表达的核心判断...",
+      rewrite: "粘贴需要去 AI 味的原稿，将自动按 human-writing 硬禁令清除翻案腔、破折号、排比与黑话...",
+      url: "粘贴参考资料文本或网页链接，将先核查可验证材料再按活人感文体创作..."
+    };
+
+    function sendRpc(method, params) {
+      const id = state.rpcId++;
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+      return new Promise((resolve) => {
+        state.pending.set(id, resolve);
+        setTimeout(() => state.pending.delete(id), 30000);
+      });
+    }
+
+    function sendNotification(method, params) {
+      window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    async function copyText(text, msg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg || "已复制到剪贴板！");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(msg || "已复制到剪贴板！");
+      }
+    }
+
+    function buildWritingPrompt(styleObj) {
+      const s = styleObj || state.styles.find((x) => x.id === state.activeGenre) || state.styles[0];
+      const topic = document.getElementById("topic-input").value.trim() || "（请先补充主题或原稿）";
+      const modeLabel = state.mode === "rewrite" ? "原稿去 AI 味精修" : state.mode === "url" ? "基于参考资料创作" : "主题/材料创作";
+      const lenLabel = state.length === "600" ? "600字左右短答" : `${state.length}字左右`;
+      return [
+        `请使用 \`human-writing\` 技能（\`${state.pluginRoot}\\skills\\human-writing\\SKILL.md\`）进行写作：`,
+        `- 任务模式：${modeLabel}`,
+        `- 目标文体：${s ? s.titleZh : "知乎/论坛深度长答"}（参考：${s ? s.refs.join("、") : "forum-prose.md"}）`,
+        `- 目标篇幅：${lenLabel}`,
+        `- 输出位置：\`${state.projectsRoot}\\未发布\\<项目slug>\\article.md\`（同时生成 \`publish-info.md\`）`,
+        `- 写作要求：先在内部检查历史 7 天数据（\`list_writing_projects\`）与 5 件具体材料边界；成稿后必须运行 \`check_prose.py\` 质检通过后再交付。`,
+        "",
+        "输入内容：",
+        topic,
+      ].join("\n");
+    }
+
+    function renderStyles() {
+      const grid = document.getElementById("styles-grid");
+      const q = state.query.trim().toLowerCase();
+      const filtered = (state.styles || []).filter((s) => {
+        if (!q) return true;
+        return [s.titleZh, s.titleEn, s.category, s.tagline, ...(s.bestFor || [])].join(" ").toLowerCase().includes(q);
+      });
+      document.getElementById("nav-style-count").textContent = String((state.styles || []).length);
+      document.getElementById("fav-stat").textContent = String(state.favorites.length);
+
+      grid.innerHTML = "";
+      for (const s of filtered) {
+        const isFav = state.favorites.includes(s.id);
+        const isSelected = state.activeGenre === s.id;
+        const card = document.createElement("div");
+        card.className = "card";
+        if (isSelected) card.style.borderColor = "var(--accent)";
+        card.innerHTML = `
+          <div class="card-top">
+            <div>
+              <div class="card-sub">${s.category}</div>
+              <div class="card-title">${s.titleZh}</div>
+            </div>
+            <button class="fav-btn ${isFav ? "active" : ""}" type="button" title="收藏文体">${isFav ? "★" : "☆"}</button>
+          </div>
+          <div class="card-desc">${s.tagline}</div>
+          <div class="tag-row">${(s.bestFor || []).map((t) => `<span class="tag">${t}</span>`).join("")}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+            <button class="btn btn-primary btn-use" type="button">✍️ 使用此文体</button>
+            <button class="btn btn-ref" type="button">📖 查看细则</button>
+          </div>
+        `;
+        card.querySelector(".fav-btn").onclick = async () => {
+          if (state.favorites.includes(s.id)) {
+            state.favorites = state.favorites.filter((id) => id !== s.id);
+          } else {
+            state.favorites.push(s.id);
+          }
+          await sendRpc("tools/call", { name: "save_studio_state", arguments: { favorites: state.favorites } });
+          renderStyles();
+        };
+        card.querySelector(".btn-use").onclick = () => {
+          state.activeGenre = s.id;
+          document.getElementById("selected-genre-hint").textContent = `当前文体：${s.titleZh}`;
+          renderStyles();
+          showToast(`已切换文体：${s.titleZh}`);
+        };
+        card.querySelector(".btn-ref").onclick = async () => {
+          const drawer = document.getElementById("ref-drawer");
+          const contentEl = document.getElementById("drawer-content");
+          document.getElementById("drawer-title").textContent = `${s.titleZh} · 参考规范 (${s.refs[0]})`;
+          contentEl.textContent = "正在加载规范文档...";
+          drawer.classList.add("open");
+          const res = await sendRpc("tools/call", { name: "get_writing_ref", arguments: { refName: s.refs[0] } });
+          contentEl.textContent = res?.structuredContent?.content || "加载失败";
+        };
+        grid.appendChild(card);
+      }
+    }
+
+    function formatMetricsSummary(m) {
+      if (!m) return "";
+      const parts = [];
+      if (m.platform) parts.push(`平台: ${m.platform}`);
+      if (m.views !== undefined && m.views !== "") parts.push(`阅读/播放: ${Number(m.views).toLocaleString()}`);
+      if (m.completionRate !== undefined && m.completionRate !== "") parts.push(`完读率: ${m.completionRate}%`);
+      if (m.likes !== undefined && m.likes !== "") parts.push(`赞: ${Number(m.likes).toLocaleString()}`);
+      if (m.comments !== undefined && m.comments !== "") parts.push(`评: ${Number(m.comments).toLocaleString()}`);
+      if (m.shares !== undefined && m.shares !== "") parts.push(`转: ${Number(m.shares).toLocaleString()}`);
+      if (m.newFollowers !== undefined && m.newFollowers !== "") parts.push(`涨粉: ${Number(m.newFollowers).toLocaleString()}`);
+      const v = Number(m.views || 0);
+      const tier = v >= 1000000 ? "🔥 100万+爆款" : v >= 100000 ? "⚡ 10万+爆款" : v >= 10000 ? "✅ 1万+及格" : "🔧 待优化";
+      parts.push(`评级: ${tier}`);
+      return parts.join(" · ");
+    }
+
+    function buildDarwinPrompt(projects) {
+      const withData = (projects || []).filter((p) => p.metrics7d);
+      const lines = withData.length
+        ? withData.map((p) => `- \`${p.name}\` (${p.status === "published" ? "已发布" : "未发布"}): ${formatMetricsSummary(p.metrics7d)}${p.metrics7d.notes ? ` | 复盘: ${p.metrics7d.notes}` : ""}`).join("\n")
+        : "- 暂无已录入的 7 天数据（请先基于已有稿件与爆款标准做基线评估）。";
+      return [
+        "请使用 `darwin-skill`（`C:\\Users\\huang\\.agents\\skills\\darwin-skill\\SKILL.md`）对 `writing-channel` 的 `human-writing` 技能进行数据驱动的持续进化，目标是让后续产出的文章向 **10万+ / 100万+ 爆款推荐** 演进。",
+        "",
+        "### 目标优化文件",
+        `- \`${state.pluginRoot}\\skills\\human-writing\\SKILL.md\``,
+        `- \`${state.pluginRoot}\\skills\\human-writing\\references\\forum-prose.md\``,
+        `- \`${state.pluginRoot}\\skills\\human-writing\\references\\reality.md\``,
+        "",
+        "### 已发布文章 7 天平台数据",
+        lines,
+        "",
+        "### 进化要求",
+        "1. 严格保持 `human-writing` 去 AI 味底线（不引入翻案腔、破折号、黑话、假细节）。",
+        "2. 结合 7 天阅读量、完读率与转发/评论比，提炼有效开篇钩子与结构节奏，按 `darwin-skill` 闭环验证后保留最优改动。"
+      ].join("\n");
+    }
+
+    function createProjectCard(p) {
+      const card = document.createElement("div");
+      card.className = "project-card";
+      const isPub = p.status === "published";
+      const key = (p.status || "unpub") + "-" + p.name.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const qaId = "qa-" + key;
+      const mBoxId = "m-" + key;
+      const m = p.metrics7d || {};
+
+      card.innerHTML = `
+        <div class="project-head">
+          <div>
+            <div class="project-name">📄 ${p.name}</div>
+            <div class="project-path">${p.dir}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="status-badge ${isPub ? "pub" : "unpub"}">${isPub ? "📤 已发布" : "📝 未发布"}</span>
+            <span class="slug">${new Date(p.updatedAt).toLocaleString()}</span>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="status-badge ${p.hasArticle ? "ok" : ""}">文稿 ${p.hasArticle ? `✓ (${p.hanChars}字)` : "✗"}</span>
+          <span class="status-badge ${p.hasPublishInfo ? "ok" : ""}">发布文案 ${p.hasPublishInfo ? "✓" : "无"}</span>
+          <span class="status-badge ${p.hasMetrics7d ? "ok" : ""}">7天数据 ${p.hasMetrics7d ? "✓" : "未录入"}</span>
+        </div>
+        ${p.hasMetrics7d ? `<div class="metrics-summary">📊 <b>7天数据：</b><span>${formatMetricsSummary(m)}</span>${m.notes ? `<span style="color:var(--text-secondary);">｜复盘：${m.notes}</span>` : ""}</div>` : ""}
+        <div class="actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${p.articlePath ? `<button class="btn btn-primary btn-qa" type="button">🔍 活人感质检 (check_prose)</button>` : ""}
+          <button class="btn btn-metrics" type="button">📊 ${p.hasMetrics7d ? "编辑" : "录入"} 7天数据</button>
+          ${p.articlePath ? `<button class="btn btn-fill-cli" type="button">🛠️ 填入质检命令</button>` : ""}
+          <button class="btn btn-toggle-publish" type="button">${isPub ? "📥 移回未发布" : "📤 移至已发布"}</button>
+        </div>
+        <div class="metrics-box hidden" id="${mBoxId}">
+          <div style="font-size:12px; font-weight:700;">📊 发布后 7 天平台数据（用于 Darwin 持续进化冲刺 100万+ 爆款）</div>
+          <div class="metrics-grid">
+            <div class="metrics-field"><label>主发布平台</label>
+              <select class="m-platform">
+                <option value="公众号" ${m.platform === "公众号" ? "selected" : ""}>公众号</option>
+                <option value="知乎" ${m.platform === "知乎" ? "selected" : ""}>知乎</option>
+                <option value="小红书" ${m.platform === "小红书" ? "selected" : ""}>小红书</option>
+                <option value="今日头条" ${m.platform === "今日头条" ? "selected" : ""}>今日头条</option>
+                <option value="多平台汇总" ${m.platform === "多平台汇总" ? "selected" : ""}>多平台汇总</option>
+              </select>
+            </div>
+            <div class="metrics-field"><label>发布日期</label><input class="m-pubdate" type="date" value="${m.publishedAt || ""}" /></div>
+            <div class="metrics-field"><label>7天阅读/播放量</label><input class="m-views" type="number" min="0" placeholder="如 120000" value="${m.views ?? ""}" /></div>
+            <div class="metrics-field"><label>完读率 (%)</label><input class="m-comp" type="number" min="0" max="100" step="0.1" placeholder="目标 ≥40" value="${m.completionRate ?? ""}" /></div>
+            <div class="metrics-field"><label>点赞数</label><input class="m-likes" type="number" min="0" value="${m.likes ?? ""}" /></div>
+            <div class="metrics-field"><label>评论数</label><input class="m-comments" type="number" min="0" value="${m.comments ?? ""}" /></div>
+            <div class="metrics-field"><label>转发/分享数</label><input class="m-shares" type="number" min="0" value="${m.shares ?? ""}" /></div>
+            <div class="metrics-field"><label>收藏数</label><input class="m-favs" type="number" min="0" value="${m.favorites ?? ""}" /></div>
+            <div class="metrics-field"><label>7天涨粉数</label><input class="m-followers" type="number" min="0" value="${m.newFollowers ?? ""}" /></div>
+          </div>
+          <div class="metrics-field"><label>爆款复盘笔记</label><input class="m-notes" type="text" placeholder="记录开头吸引力、跳出位置、评论区共鸣点..." value="${(m.notes || "").replace(/"/g, "&quot;")}" /></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-cancel-metrics" type="button">收起</button>
+            <button class="btn btn-primary btn-save-metrics" type="button">💾 保存 7天数据</button>
+          </div>
+        </div>
+        <div class="qa-box hidden" id="${qaId}"></div>
+      `;
+
+      if (p.articlePath) {
+        card.querySelector(".btn-qa").onclick = async () => {
+          const qaEl = document.getElementById(qaId);
+          qaEl.classList.remove("hidden");
+          qaEl.textContent = "正在运行 check_prose.py 质检...";
+          const res = await sendRpc("tools/call", { name: "run_prose_check", arguments: { target: p.articlePath } });
+          const sc = res?.structuredContent;
+          qaEl.textContent = (sc?.stdout || "") + (sc?.stderr ? "\n" + sc.stderr : "");
+        };
+        card.querySelector(".btn-fill-cli").onclick = () => {
+          document.getElementById("cli-target").value = p.articlePath;
+          updateCliCommand();
+          switchTab("cli");
+        };
+      }
+
+      const mBox = card.querySelector(`#${mBoxId}`);
+      card.querySelector(".btn-metrics").onclick = () => mBox.classList.toggle("hidden");
+      card.querySelector(".btn-cancel-metrics").onclick = () => mBox.classList.add("hidden");
+      card.querySelector(".btn-save-metrics").onclick = async () => {
+        const num = (sel) => {
+          const v = card.querySelector(sel).value.trim();
+          return v === "" ? "" : Number(v);
+        };
+        const payload = {
+          platform: card.querySelector(".m-platform").value,
+          publishedAt: card.querySelector(".m-pubdate").value,
+          views: num(".m-views"),
+          completionRate: num(".m-comp"),
+          likes: num(".m-likes"),
+          comments: num(".m-comments"),
+          shares: num(".m-shares"),
+          favorites: num(".m-favs"),
+          newFollowers: num(".m-followers"),
+          notes: card.querySelector(".m-notes").value.trim(),
+        };
+        const res = await sendRpc("tools/call", { name: "save_writing_metrics_7d", arguments: { dir: p.dir, metrics: payload } });
+        if (res?.isError || res?.structuredContent?.ok === false) {
+          showToast(res?.structuredContent?.error || "保存失败");
+          return;
+        }
+        showToast(`已保存「${p.name}」的7天数据！`);
+        await loadProjects();
+      };
+
+      card.querySelector(".btn-toggle-publish").onclick = async () => {
+        const nextStatus = isPub ? "unpublished" : "published";
+        const res = await sendRpc("tools/call", { name: "set_writing_project_status", arguments: { dir: p.dir, status: nextStatus } });
+        if (res?.isError || res?.structuredContent?.ok === false) {
+          showToast(res?.structuredContent?.error || "移动失败");
+          return;
+        }
+        showToast(nextStatus === "published" ? `已移至「已发布」：${p.name}` : `已移回「未发布」：${p.name}`);
+        await loadProjects();
+      };
+
+      return card;
+    }
+
+    function renderProjectsSection(box, title, dirHint, list, emptyText) {
+      const sec = document.createElement("div");
+      sec.className = "project-section";
+      sec.innerHTML = `
+        <div class="project-section-head">
+          <div class="project-section-title">${title} <span class="status-badge">${list.length}</span></div>
+          <div class="project-path">${dirHint}</div>
+        </div>
+      `;
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "panel";
+        empty.style.color = "var(--text-secondary)";
+        empty.textContent = emptyText;
+        sec.appendChild(empty);
+      } else {
+        for (const p of list) sec.appendChild(createProjectCard(p));
+      }
+      box.appendChild(sec);
+    }
+
+    function renderProjects() {
+      const box = document.getElementById("projects-container");
+      const projects = state.projects || [];
+      const unpub = projects.filter((p) => p.status !== "published");
+      const pub = projects.filter((p) => p.status === "published");
+
+      document.getElementById("nav-proj-count").textContent = String(projects.length);
+      document.getElementById("proj-cnt-all").textContent = String(projects.length);
+      document.getElementById("proj-cnt-unpub").textContent = String(unpub.length);
+      document.getElementById("proj-cnt-pub").textContent = String(pub.length);
+
+      if (!projects.length) {
+        box.innerHTML = `<div class="panel">暂未检测到写作项目。新建文章保存在 <code>${state.projectsRoot}\\未发布\\&lt;项目名&gt;\\article.md</code> 后，会自动出现在这里。</div>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      if (state.projectFilter === "all" || state.projectFilter === "unpublished") {
+        renderProjectsSection(box, "📝 未发布项目 (未发布\\)", state.unpublishedDir || `${state.projectsRoot}\\未发布`, unpub, "当前「未发布」文件夹为空。");
+      }
+      if (state.projectFilter === "all" || state.projectFilter === "published") {
+        renderProjectsSection(box, "📤 已发布项目 (已发布\\)", state.publishedDir || `${state.projectsRoot}\\已发布`, pub, "暂无已发布文章。");
+      }
+    }
+
+    async function loadProjects() {
+      const box = document.getElementById("projects-container");
+      box.innerHTML = `<div class="panel" style="color:var(--text-secondary);">正在扫描写作项目...</div>`;
+      const res = await sendRpc("tools/call", { name: "list_writing_projects", arguments: {} });
+      const sc = res?.structuredContent || {};
+      state.projects = sc.projects || [];
+      if (sc.projectsRoot) state.projectsRoot = sc.projectsRoot;
+      if (sc.publishedDir) state.publishedDir = sc.publishedDir;
+      if (sc.unpublishedDir) state.unpublishedDir = sc.unpublishedDir;
+      renderProjects();
+    }
+
+    function updateCliCommand() {
+      const target = document.getElementById("cli-target").value.trim() || "article.md";
+      document.getElementById("cmd-check").textContent =
+        `python "${state.pluginRoot}\\skills\\human-writing\\scripts\\check_prose.py" "${target}"`;
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["create", "projects", "cli", "rules"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "projects") loadProjects();
+      if (tab === "cli") updateCliCommand();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+    document.querySelectorAll("[data-mode]").forEach((b) => {
+      b.onclick = () => {
+        state.mode = b.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b));
+        document.getElementById("topic-input").placeholder = MODE_PLACEHOLDERS[state.mode];
+      };
+    });
+    ["600", "1500", "2500", "4000"].forEach((len) => {
+      document.getElementById("len-" + len).onclick = () => {
+        state.length = len;
+        ["600", "1500", "2500", "4000"].forEach((x) => document.getElementById("len-" + x).classList.toggle("active", x === len));
+      };
+    });
+    document.getElementById("search-input").oninput = (e) => { state.query = e.target.value; renderStyles(); };
+    document.getElementById("btn-auto-copy").onclick = () => copyText(buildWritingPrompt(), "已复制活人感写作指令！");
+    document.getElementById("btn-auto-send").onclick = async () => {
+      const prompt = buildWritingPrompt();
+      if (state.canSendMessage) {
+        sendRpc("ui/message", { role: "user", content: [{ type: "text", text: prompt }] });
+        showToast("已发送写作指令到当前对话！");
+        return;
+      }
+      const res = await sendRpc("tools/call", { name: "start_writing_task", arguments: { prompt, title: "✍️ 活人感写作创作" } });
+      if (res?.structuredContent?.ok) {
+        showToast("已启动新写作对话！");
+        return;
+      }
+      copyText(prompt, "已复制写作指令，请粘贴到对话中执行！");
+    };
+    document.getElementById("btn-refresh-projects").onclick = loadProjects;
+    document.getElementById("btn-darwin-evolve").onclick = async () => {
+      const prompt = buildDarwinPrompt(state.projects);
+      if (state.canSendMessage) {
+        sendRpc("ui/message", { role: "user", content: [{ type: "text", text: prompt }] });
+        showToast("已发送 Darwin 进化指令！");
+        return;
+      }
+      const res = await sendRpc("tools/call", { name: "start_writing_task", arguments: { prompt, title: "🧬 写作频道 Darwin 进化" } });
+      if (res?.structuredContent?.ok) {
+        showToast("已启动 Darwin 进化对话！");
+        return;
+      }
+      copyText(prompt, "已复制 Darwin 进化指令！");
+    };
+    document.querySelectorAll("#project-filter-group button").forEach((btn) => {
+      btn.onclick = () => {
+        state.projectFilter = btn.dataset.projFilter || "all";
+        document.querySelectorAll("#project-filter-group button").forEach((b) => b.classList.toggle("active", b === btn));
+        renderProjects();
+      };
+    });
+    document.getElementById("cli-target").addEventListener("input", updateCliCommand);
+    document.getElementById("btn-copy-cli").onclick = () => copyText(document.getElementById("cmd-check").textContent, "命令已复制！");
+    document.getElementById("drawer-close").onclick = () => document.getElementById("ref-drawer").classList.remove("open");
+    document.getElementById("ref-drawer").onclick = (e) => { if (e.target.id === "ref-drawer") e.target.classList.remove("open"); };
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || msg.jsonrpc !== "2.0") return;
+      if (msg.id !== undefined && state.pending.has(msg.id)) {
+        const resolve = state.pending.get(msg.id);
+        state.pending.delete(msg.id);
+        resolve(msg.result);
+      }
+    });
+
+    (async () => {
+      const initRes = await sendRpc("ui/initialize", {
+        appInfo: { name: "写作频道 Studio", version: "1.0.0" },
+        appCapabilities: {},
+        protocolVersion: "2025-06-18",
+      });
+      if (initRes) {
+        if (initRes.hostCapabilities?.message) state.canSendMessage = true;
+        sendNotification("ui/notifications/initialized", {});
+        const [studioRes, savedRes, projRes] = await Promise.all([
+          sendRpc("tools/call", { name: "open_writing_studio", arguments: {} }),
+          sendRpc("tools/call", { name: "get_studio_state", arguments: {} }),
+          sendRpc("tools/call", { name: "list_writing_projects", arguments: {} }),
+        ]);
+        if (studioRes?.structuredContent) {
+          state.styles = studioRes.structuredContent.styles || [];
+          if (studioRes.structuredContent.pluginRoot) state.pluginRoot = studioRes.structuredContent.pluginRoot;
+          if (studioRes.structuredContent.projectsRoot) state.projectsRoot = studioRes.structuredContent.projectsRoot;
+        }
+        if (savedRes?.structuredContent) {
+          if (Array.isArray(savedRes.structuredContent.favorites)) state.favorites = savedRes.structuredContent.favorites;
+          if (savedRes.structuredContent.genre) state.activeGenre = savedRes.structuredContent.genre;
+        }
+        if (projRes?.structuredContent?.projects) {
+          state.projects = projRes.structuredContent.projects;
+          document.getElementById("nav-proj-count").textContent = String(state.projects.length);
+        }
+        renderStyles();
+        updateCliCommand();
+      }
+    })();
+  </script>
+</body>
+</html>
